@@ -1,0 +1,53 @@
+server:
+  port: 8085
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5434/location
+    username: location
+    password: location
+  jpa:
+    open-in-view: false
+    show-sql: true
+    hibernate:
+      ddl-auto: create-drop
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+  batch:
+    jdbc:
+      initialize-schema: always
+    job:
+      enabled: false   # les jobs sont lancés par l'API d'admin ou la planification, pas au démarrage
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+    consumer:
+      group-id: location-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.value.default.type: com.location.adapter.in.kafka.RetourVehiculeMessage
+        spring.json.use.type.headers: false
+    listener:
+      concurrency: 3   # un thread consommateur par partition
+
+location:
+  kafka:
+    topics:
+      retours: retours-vehicules
+      factures: factures
+  batch:
+    repertoire-import: data
+    fichier-import: vehicules.csv
+    import:
+      cron: "0 0 2 * * *"    # tous les jours à 2 h
+    retards:
+      cron: "0 0 3 * * *"    # tous les jours à 3 h
